@@ -1,0 +1,39 @@
+Battery Limiter
+Copyright 2026 Battery Limiter contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See the LICENSE file for the full text.
+
+Third-party components
+----------------------
+
+bclm_loop (https://github.com/lslqtz/bclm_loop)
+  Copyright (c) 2024 lslqtz
+  Licensed under the MIT License. A copy of the license is kept in
+  vendor/bclm_loop/LICENSE. The vendored copy under vendor/bclm_loop contains
+  local modifications (see vendor/bclm_loop/VENDORED.md), which are distributed
+  as part of this GPL-3.0 work.
+
+bclm (https://github.com/zackelia/bclm)
+  Copyright (c) 2020 zackelia
+  Licensed under the MIT License. bclm_loop is a fork of this project; its
+  upstream origin is credited here.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
