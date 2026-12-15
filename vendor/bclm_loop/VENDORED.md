@@ -34,6 +34,12 @@ embedded into `Battery Limiter.app/Contents/Resources/bclm_loop`.
 - The status file reports the physical adapter state (`adapterPresent`), read
   from the SMC `AC-W` key, because the system state flips to "on battery" while
   a forced discharge detaches the adapter.
+- The sleep-prevention assertion follows `ShouldPreventSleep`, so it is held
+  while the adapter charges towards the limit or a forced discharge is running,
+  and released on battery power.
+- The pre-sleep charge limit write runs under `preSleepWriteTimeout`, so a
+  stalled SMC no longer holds the system for the full 30 s acknowledgement
+  window.
 
 ## Updating
 

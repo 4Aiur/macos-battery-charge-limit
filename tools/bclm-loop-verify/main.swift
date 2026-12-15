@@ -59,5 +59,24 @@ for register in FirmwareLimitRegister.allCases {
           "\(register.rawValue) 拒绝 hex_/2")
 }
 
+print("== ShouldPreventSleep ==")
+
+check(ShouldPreventSleep(isACPower: true, isDischarging: false, needLimit: false),
+      "插电且允许充电 → 阻止休眠")
+check(!ShouldPreventSleep(isACPower: true, isDischarging: false, needLimit: true),
+      "插电且已到上限 → 放行")
+check(!ShouldPreventSleep(isACPower: false, isDischarging: false, needLimit: false),
+      "电池供电 → 放行")
+check(!ShouldPreventSleep(isACPower: false, isDischarging: false, needLimit: true),
+      "电池供电且已到上限 → 放行")
+check(!ShouldPreventSleep(isACPower: nil, isDischarging: false, needLimit: false),
+      "电源状态未知 → 放行")
+check(!ShouldPreventSleep(isACPower: nil, isDischarging: false, needLimit: true),
+      "电源状态未知且已到上限 → 放行")
+check(ShouldPreventSleep(isACPower: false, isDischarging: true, needLimit: false),
+      "强制放电中（系统报电池）→ 阻止休眠")
+check(!ShouldPreventSleep(isACPower: false, isDischarging: true, needLimit: true),
+      "强制放电中且已到上限 → 放行")
+
 print(failures == 0 ? "\n全部通过" : "\n失败 \(failures) 项")
 exit(failures == 0 ? 0 : 1)

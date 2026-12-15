@@ -11,7 +11,7 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/bclm-verify.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "== logic assertions =="
-swiftc main.swift "$SRC/SMC.swift" "$SRC/FirmwareLimit.swift" -o "$TMP/verify"
+swiftc main.swift "$SRC/SMC.swift" "$SRC/FirmwareLimit.swift" "$SRC/SleepPolicy.swift" -o "$TMP/verify"
 "$TMP/verify"
 
 echo
@@ -20,7 +20,7 @@ mkdir -p "$TMP/modules"
 swiftc -emit-module -module-name XCTest -emit-module-path "$TMP/modules/XCTest.swiftmodule" XCTestShim.swift
 cp "$TESTS/FirmwareLimitTests.swift" "$TMP/main.swift"
 if ! swiftc -typecheck -I "$TMP/modules" \
-    "$SRC/SMC.swift" "$SRC/FirmwareLimit.swift" "$TMP/main.swift" 2> "$TMP/typecheck.log"; then
+    "$SRC/SMC.swift" "$SRC/FirmwareLimit.swift" "$SRC/SleepPolicy.swift" "$TMP/main.swift" 2> "$TMP/typecheck.log"; then
     cat "$TMP/typecheck.log"
     exit 1
 fi

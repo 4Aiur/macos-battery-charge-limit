@@ -22,6 +22,8 @@ var forcedDischargeSupported = false
 /// Set when the charge limit was engaged just before sleep so that the loop
 /// keeps it engaged while the machine is asleep.
 var chargePausedForSleep = false
+/// Deadline for the pre-sleep charge limit write, in seconds.
+let preSleepWriteTimeout: TimeInterval = 3
 /// Shared settings written by the menu bar app. The path is resolved against
 /// the console user's home directory, because this daemon runs as root.
 var daemonPreferencesPath = "\(ConsoleUserHomeDirectory())/Library/Application Support/BatteryLimiter/preferences.json"
@@ -241,15 +243,28 @@ func SetupPowerNotifications() {
         guard operateMode == 0 || operateMode == 1 else { return }
         guard !chargeNow else { return }
 
-        do {
-            try SMCKit.open()
-            defer { SMCKit.close() }
-            try WriteChargeControl(status: false)
-            chargePausedForSleep = true
-            print("Sleeping soon: charging stopped to keep the charge limit.")
-        } catch {
-            print("Could not stop charging before sleep: \(error)")
+        let finished = DispatchSemaphore(value: 0)
+        var paused = false
+        DispatchQueue.global(qos: .userInitiated).async {
+            defer { finished.signal() }
+            do {
+                try SMCKit.open()
+                defer { SMCKit.close() }
+                try WriteChargeControl(status: false)
+                paused = true
+                print("Sleeping soon: charging stopped to keep the charge limit.")
+            } catch {
+                print("Could not stop charging before sleep: \(error)")
+            }
         }
+
+        // macOS waits up to 30 s for the acknowledgement, so the write has to
+        // stay bounded.
+        if finished.wait(timeout: .now() + preSleepWriteTimeout) == .timedOut {
+            print("Pre-sleep charge limit write passed \(preSleepWriteTimeout)s; letting the system sleep.")
+            return
+        }
+        if paused { chargePausedForSleep = true }
     }
     notifications.onWake = {
         if chargePausedForSleep {
@@ -758,18 +773,12 @@ struct BCLMLoop: ParsableCommand {
                         if needLimit == true  {
                             try AllowCharging(status: false)
                             print("Limit status has changed! (Limit)")
-
-                            // A: The battery is "full", sleep will no longer be prevented (If currently prevented).
-                            // B: No charger connected, sleep will no longer be prevented (If currently prevented), but charging is limited by default to prevent charging to 100% when disconnected from charger and sleeping.
-                            if pmStatus != nil && IOPMAssertionRelease(assertionID) == kIOReturnSuccess {
-                                pmStatus = nil
-                                assertionID = IOPMAssertionID(0)
-                            }
                         } else if needLimit == false {
                             try AllowCharging(status: true)
                             print("Limit status has changed! (Unlimit)")
+                        }
 
-                            // The battery is not "full", sleep will be prevented (If not currently prevented).
+                        if ShouldPreventSleep(isACPower: isACPower, isDischarging: isDischarging, needLimit: needLimit) {
                             if pmStatus == nil {
                                 pmStatus = IOPMAssertionCreateWithName(kIOPMAssertionTypePreventSystemSleep as CFString, UInt32(kIOPMAssertionLevelOn), reasonForActivity as CFString, &assertionID)
                                 if pmStatus != kIOReturnSuccess {
@@ -778,6 +787,9 @@ struct BCLMLoop: ParsableCommand {
                                     print("Failed to prevent sleep.")
                                 }
                             }
+                        } else if pmStatus != nil && IOPMAssertionRelease(assertionID) == kIOReturnSuccess {
+                            pmStatus = nil
+                            assertionID = IOPMAssertionID(0)
                         }
 
                         // Forced discharging disconnects the adapter so the battery drains.
